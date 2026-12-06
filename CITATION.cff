@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite the v0.2.0 GitHub snapshot together with the accompanying paper."
+title: "Gherkin Steps 1M: A Dataset of Gherkin Step Occurrences"
+type: dataset
+authors:
+  - family-names: Mughal
+    given-names: Ali Hassaan
+    orcid: "https://orcid.org/0000-0002-0724-9197"
+  - family-names: Fatima
+    given-names: Noor
+  - family-names: Bilal
+    given-names: Muhammad
+    orcid: "https://orcid.org/0000-0003-4106-0256"
+version: 0.2.0
+repository-code: "https://github.com/amughalbscs16/gherkin-steps-1m"
+abstract: "A frozen table of 1,113,616 source step occurrences, with provenance, documented extraction and limitations. Project code is Apache-2.0; source-derived content retains applicable upstream rights."

@@ -1,0 +1,292 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,booktabs,array,graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\hypersetup{pdftitle={A Corpus of Gherkin Step Text from 347 GitHub Repositories},pdfauthor={Ali Hassaan Mughal, Noor Fatima, Muhammad Bilal},pdfsubject={Dataset description, extraction, provenance, and limitations}}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{10pt}
+\emergencystretch=2em
+\title{\LARGE A Corpus of Gherkin Step Text\\from 347 GitHub Repositories}
+\author{Ali Hassaan Mughal\textsuperscript{1}\quad Noor Fatima\textsuperscript{2}\quad Muhammad Bilal\textsuperscript{3}\\[4pt]
+\small\textsuperscript{1}Independent Researcher; Applied MBA (Data Analytics), Texas Wesleyan University, USA\\
+\small\textsuperscript{2}Independent Researcher; B.E.\ Computer Engineering, NUST, Pakistan\\
+\small\textsuperscript{3}Independent Researcher; M.Sc.\ Management, Technical University of Munich, Germany}
+\date{\small Dataset revision, December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We document a frozen dataset of 1,113,616 Gherkin step occurrences extracted from
+23,667 files in 347 GitHub repositories. Each row retains the step text, keyword,
+source location, selected descriptive context, and repository metadata. The accompanying
+repository combines the unchanged table with a provenance ledger, an extractor,
+dependency versions, documentation, and licensing information. The
+ledger records pinned source identities and the outcomes of examining 25,030
+local feature files. Re-extraction reproduces all 14 stored fields for every
+occurrence. The dataset supports inspection of specification language and
+extraction methods; it contains no validated behavioral-equivalence labels.
+We describe the convenience sampling, shared and generated content, omitted
+step arguments, and limits of reconstructing the sources. The contribution is
+a documented dataset with a reproducible extraction procedure.
+\end{abstract}
+
+\section{Purpose and contribution}
+Gherkin expresses behavior-driven development examples through named features,
+scenarios, and steps. Tools connect step wording to executable definitions,
+while DataTables, DocStrings, and Scenario Outline Examples supply additional
+inputs~\citep{gherkin}. A table of step text is therefore a projection of a
+specification, rather than a complete test or a record of execution.
+
+This paper documents that projection. The unit is one retained step declaration
+at a pinned source location. The dataset preserves wording and selected context
+in a common schema, allowing readers to retrieve occurrences, study specification
+vocabulary, or examine the consequences of extraction choices. It does not
+provide repetition estimates, a similarity benchmark, or evidence that any
+steps can be removed.
+
+The related GivenWhenThen dataset links scenarios with step-definition and
+system-code files~\citep{gwt}. Our table has a narrower representation: source
+step occurrences without those implementation links. Its practical value lies
+in the fixed input, documented omissions, and traceable source pointers.
+Following the motivation of datasheets for datasets~\citep{datasheets}, we make
+collection, composition, intended uses, and evidence limits explicit.
+
+This revision preserves the original step table and adds a local-source
+ledger and a small extraction program. The following pages specify how rows
+were collected, what their fields mean, which checks were completed, and what a
+reader needs to inspect or reconstruct the data.
+
+\newpage
+\section{Collection and extraction}
+\subsection{A fixed convenience sample}
+The historical discovery script combines repository search for
+\texttt{language:Gherkin} with code searches for \texttt{Feature:},
+\texttt{Scenario:}, and \texttt{Background:} in \texttt{.feature} files.
+It deduplicates repository names, excludes archived repositories, and applies
+a minimum-star filter whose default is ten. Each query is capped at ten pages
+of 100 results, and cached responses may be reused. These implementation choices
+do not define a random or exhaustive sample of Gherkin projects.
+
+The retained manifest lists 377 repository names; 347 contribute extracted
+steps. Repository names and recorded commits define the snapshot. A later live
+search need not recover the same inputs. The provenance ledger preserves the
+original manifest and historical repository metadata, rather than presenting
+those records as current GitHub information.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/dataset_process.pdf}
+\caption{From repository discovery to the released dataset. The repository
+contains the table and ledger, but not the full source checkouts. Re-extraction
+requires the pinned file bodies.}
+\label{fig:process}
+\end{figure}
+
+\subsection{The extraction procedure}
+Files are read as UTF-8 with replacement for decoding errors, using universal
+newline conversion and no byte-order-mark removal. The parser is
+\texttt{gherkin-official} 29.0.0~\citep{parser}. The extractor visits Scenario and
+Background blocks under Feature and Rule nodes. It retains a step only when
+its stripped text is nonempty and its source line is positive. Parser errors
+and successfully parsed files with no retained steps are recorded separately.
+
+The text field has outer whitespace removed. No case folding, internal
+whitespace collapse, parameter masking, punctuation removal, or semantic
+normalization is applied. Quoted values, numbers, and Outline placeholders stay
+literal. The keyword is stored separately after whitespace trimming; the
+historical keyword helper also removes trailing asterisks from nonstandard
+keywords. The corpus includes localized keywords and is not English-only.
+
+Background steps appear once at their declaration. Outline bodies appear once;
+Examples rows are not expanded into executions. The Outline flag follows the
+historical rule \texttt{bool(examples)}, rather than the spelling of the block
+heading. Feature and Scenario tags are retained; Rule and Examples tags are
+not inherited. These rules reproduce the existing table, including its
+limitations, and are implemented explicitly in \path{extract_dataset.py}.
+
+\newpage
+\section{Data representation and example}
+\subsection{One row per source occurrence}
+The table contains 14 columns with no null values. Its identity is the tuple
+\emph{repository, commit SHA, relative file path, source line}. Paths are relative
+to the repository root and use forward slashes; line numbers are one-based.
+Physical row order is not part of the identity. Table~\ref{tab:schema} groups
+related columns while retaining every field name.
+
+\begin{table}[h]
+\centering
+\caption{Schema of \texttt{steps.parquet}. Names are literal column names.}
+\label{tab:schema}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}p{0.33\linewidth}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}@{}}
+\toprule
+Fields & Type & Meaning and qualification\\
+\midrule
+\texttt{repo}, \texttt{commit\_sha} & string & Repository name and pinned commit.\\
+\texttt{file\_path}, \texttt{line} & string, int64 & Source file and step-start line.\\
+\texttt{repo\_slug} & string & Historical checkout-directory name; slash replaced by underscore.\\
+\texttt{keyword}, \texttt{text} & string & Stored keyword and stripped step wording.\\
+\texttt{feature}, \texttt{scenario} & string & Descriptive names; not unique block identifiers. Background scenario names are empty.\\
+\texttt{tags} & list of strings & Feature tags followed by Scenario tags; source order retained.\\
+\texttt{is\_background},\newline\texttt{is\_outline} & boolean & Extraction flags; no execution expansion.\\
+\texttt{license\_spdx},\newline\texttt{license\_class} & string & Historical repository-level license metadata, not file-level determinations.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A source-linked record}
+One row comes from \texttt{git-town/git-town}, commit
+\nolinkurl{78be04edfca83b266766413a2e367bfbb55c72cb}, at line 7 of
+\path{features/append/beam/propose_from_local_branch.feature}. Its keyword is
+\texttt{And}, its text is \texttt{the branches}, and its Background flag is true.
+The source includes this attached DataTable:
+\begin{quote}\small
+\begin{verbatim}
+And the branches
+  | NAME     | TYPE    | PARENT | LOCATIONS |
+  | existing | feature | main   | local     |
+\end{verbatim}
+\end{quote}
+Only the wording is in the text field. The table cells are not stored there.
+The provenance ledger supplies this excerpt and its pinned source URL, so the
+omission is inspectable without treating the row as a complete specification.
+
+\subsection{Context that is not represented}
+DataTable and DocString payloads, Examples values, Rule names, hooks, and
+step-definition code are absent. Feature and Scenario names provide some context
+but cannot uniquely identify blocks. Source lines allow ordering within a file;
+they do not recover runtime state or resolve every scenario boundary.
+The literal \texttt{And} keyword is not resolved to a preceding keyword.
+Equal text, even with equal keywords, does not establish equivalent behavior.
+Any application requiring full arguments or executable context must return to
+the pinned source and, where necessary, its implementation.
+
+\newpage
+\section{Inventory, provenance, and data quality}
+\begin{table}[h]
+\centering
+\caption{Verified inventory of the fixed table and available local source set.
+The row total is pooled; the final line summarizes repositories individually.}
+\label{tab:inventory}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Count\\
+\midrule
+Repository names in original manifest & 377\\
+Repositories contributing retained steps & 347\\
+Local feature files examined & 25,030\\
+\quad Files contributing retained steps & 23,667\\
+\quad Files with parser errors & 1,085\\
+\quad Parsed files with zero retained steps & 278\\
+Retained step occurrences & 1,113,616\\
+\quad Background declarations & 61,214\\
+\quad Outline-body occurrences & 66,020\\
+Steps per repository: minimum / median / maximum & 2 / 373 / 177,607\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Identity and extraction checks.}
+All full occurrence identities are unique. All 347 contributing local repository
+HEADs match the commits recorded in the table. Re-extracting the available local
+files reproduces all 14 fields of every occurrence, independently of row order.
+Every examined file matches its pinned Git blob directly or after converting
+checkout CRLF line endings to LF. These checks concern the available local
+snapshots; they are not a fresh download or a test of continuing upstream access.
+
+The original manifest's file sum, 25,028, differs from the audited 25,030: six
+files were omitted by a failed sparse-checkout entry and four directories with
+\texttt{.feature} suffixes were counted as files. For \texttt{camsys/oneclick},
+the original manifest has an empty commit field; the table's SHA matches the
+local HEAD. The new ledger records these reconciliations without overwriting
+the original manifest.
+
+\paragraph{Shared sources and generated material.}
+Distinct repository names do not establish independent origins. Two tutorial
+repositories share a commit and contributing file paths. Five DataDog client
+repositories contain identical multisets of contributing feature-file contents.
+The cached metadata contain 347 distinct GitHub repository IDs and report no
+declared forks or mirrors; this cannot exclude shared ancestry, unregistered
+mirrors, or copying. The 284 owner-account names do not establish organizational independence.
+
+Source \texttt{@generated} tags occur on 215,063 rows. Another 39,338 rows are
+under \path{dataset/benign/} in \texttt{4shen/webshell}, with paths naming other
+projects. These observable tags and paths are useful selection signals, not
+complete classifications. They neither identify every generated fixture nor
+establish how it was generated. No rows are removed on these grounds in this
+release. Repository sizes and shared content should inform downstream sampling.
+
+\paragraph{Note on earlier versions.}
+This version supersedes earlier versions; please use it for citation and reuse.
+
+\newpage
+\section{Reuse, availability, and limitations}
+The repository provides six core data and documentation files: \texttt{README.md} (including the data card),
+\texttt{steps.parquet}, \texttt{provenance.json}, \texttt{extract\_dataset.py},
+\texttt{requirements.txt}, and \texttt{LICENSES.txt}. The table is unchanged;
+the ledger and compact extractor are additions. Dependencies are pinned to
+\texttt{pyarrow} 24.0.0 and \texttt{gherkin-official} 29.0.0. After installation,
+the following offline command checks the table checksum, schema, occurrence
+identities, and per-file counts, and writes a corpus inventory:
+\begin{quote}\small
+\begin{verbatim}
+python extract_dataset.py inspect --output inventory.json
+\end{verbatim}
+\end{quote}
+The separate \texttt{extract} command verifies pinned local file hashes and
+compares reconstructed fields with the table. The README gives the command and
+directory layout. Source bodies are not bundled; re-extraction requires obtaining
+them, and their continuing upstream availability is not guaranteed.
+
+The dataset is suitable for exploratory study of specification wording,
+source-location retrieval, and extraction methods. Convenience sampling, parse
+failures, decoding replacement, shared content, generated material, and missing
+arguments limit generalization. It is not a representative sample of independent
+organizations, a complete test suite, or a validated semantic benchmark.
+Project-authored code is Apache-2.0; source-derived content retains applicable
+upstream rights. Repository license metadata is not a file-level licensing review.
+
+\paragraph{Version and availability.}
+The dataset and extractor are distributed through
+\url{https://github.com/amughalbscs16/gherkin-steps-1m}, release
+\texttt{v0.2.0}. The README gives version-pinned download commands, a Python
+reading example, and instructions for obtaining the recorded upstream commits
+and re-extracting their rows. The ledger records the frozen table's checksum.
+
+\begin{thebibliography}{9}\small\raggedright
+\bibitem{gherkin}
+The Cucumber Open Source Project.
+\newblock Gherkin reference.
+\newblock \url{https://cucumber.io/docs/gherkin/reference/}.
+Accessed 5 December 2026.
+
+\bibitem{gwt}
+L.~B. de Alc\^antara J\'unior and J.~E. Montandon.
+\newblock GivenWhenThen: A dataset of BDD test scenarios mined from open source projects.
+\newblock In \emph{Proceedings of the 23rd International Conference on Mining
+Software Repositories}, pp.~595--599, 2026.
+\newblock \href{https://doi.org/10.1145/3793302.3793308}{doi:10.1145/3793302.3793308}.
+
+\bibitem{datasheets}
+T.~Gebru, J.~Morgenstern, B.~Vecchione, J.~W. Vaughan, H.~Wallach,
+H.~Daum\'e~III, and K.~Crawford.
+\newblock Datasheets for datasets.
+\newblock \emph{Communications of the ACM}, 64(12):86--92, 2021.
+\newblock \href{https://doi.org/10.1145/3458723}{doi:10.1145/3458723}.
+
+\bibitem{parser}
+Cucumber Ltd and B.~Rasmusson.
+\newblock \texttt{gherkin-official}, version 29.0.0, 2024.
+\newblock \url{https://pypi.org/project/gherkin-official/29.0.0/}.
+\end{thebibliography}
+
+\paragraph{AI assistance disclosure.}
+GPT 6 Astra assisted with artifact inspection, extraction and verification code,
+manuscript revision, and reference checking for these updates. The authors
+retain responsibility for the final content and interpretation.
+\end{document}

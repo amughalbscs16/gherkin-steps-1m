@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+analysis/
+inventory.json
+rebuilt.parquet*
+extraction.json
